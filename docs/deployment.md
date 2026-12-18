@@ -36,8 +36,20 @@ For the CEL decision engine concepts and operator guidance, see [Operator Guide]
 |--------|-------------|-----------------|
 | **RabbitMQ** | On-prem, local dev, self-hosted environments | `broker.type=rabbitmq`, `broker.rabbitmq.url` |
 | **Google Pub/Sub** | GCP environments, managed messaging | `broker.type=googlepubsub`, `broker.googlepubsub.projectId` |
+| **PostgreSQL** | Shared PostgreSQL instance with an `event_store` database | `broker.type=postgres`, `broker.postgres.secretName`, `broker.postgres.migrationSecretName` |
 
 See the [broker library](https://github.com/openshift-hyperfleet/hyperfleet-broker) for implementation details.
+
+### PostgreSQL event store
+
+Provision the database and roles before installation. Create two distinct Secrets in the release namespace.
+
+- The connection Secret contains `db.host`, `db.port`, `db.name`, `db.user` (`event_store_app`), `db.password` and `ca.crt`.
+- The migration Secret contains `db.user` (`event_store_migrate`) and `db.password`. Only the `db-migrate` init container reads these credentials.
+
+Both containers use the host, port, database and CA from the connection Secret. Keep `broker.postgres.sslmode` at `verify-full`. The certificate must cover `db.host`. `disable` is for kind's embedded PostgreSQL only and requires `broker.postgres.devOptDown=true`; never set it in production. For CA rotation, add the new CA alongside the old one, restart Sentinel and adapter pods, switch the server certificate, then remove the old CA and restart the pods again. Each Sentinel restart also reloads trust for the migration.
+
+The init container runs `sentinel migrate` and creates today's and tomorrow's UTC partitions. Configure the adapters with the same topic as Sentinel and keep a subscriber running to rotate partitions and expire events. A successful readiness check confirms broker connectivity and a completed poll. A missing partition can still prevent publishing. Check the publish error counter and subscriber maintenance logs. Sentinel retries unreconciled work on subsequent polls.
 
 ## Choosing a Monitoring Backend
 

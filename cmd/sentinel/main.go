@@ -46,6 +46,7 @@ reconciliation events to a message broker based on configurable max age interval
 
 	rootCmd.AddCommand(newServeCommand())
 	rootCmd.AddCommand(newConfigDumpCommand())
+	rootCmd.AddCommand(newMigrateCommand())
 	rootCmd.AddCommand(newVersionCommand())
 
 	if err := rootCmd.Execute(); err != nil {
