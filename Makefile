@@ -291,13 +291,14 @@ test-helm: verify-helm-docs ## Test Helm charts (lint, template, validate, kubec
 	fi; \
 	echo "$$output" | grep -qF "requires broker.postgres.devOptDown=true"
 	@echo "Testing PostgreSQL broker without migration Secret..."
-	@if helm template test-release $(HELM_CHART_DIR)/ \
+	@if output=$$(helm template test-release $(HELM_CHART_DIR)/ \
 		--set image.registry=quay.io \
 		--set image.repository=openshift-hyperfleet/hyperfleet-sentinel \
 		--set image.tag=latest \
 		--set broker.type=postgres \
-		--set broker.postgres.secretName=es-conn >/dev/null 2>&1; then \
-		echo "FAIL: render succeeded without broker.postgres.migrationSecretName"; exit 1; fi
+		--set broker.postgres.secretName=es-conn 2>&1); then \
+		echo "FAIL: render succeeded without broker.postgres.migrationSecretName"; exit 1; fi; \
+	echo "$$output" | grep -qF "broker.postgres.migrationSecretName must be set when broker.type is postgres"
 	@echo "PostgreSQL missing migration Secret rejected OK"
 	@echo ""
 	@echo "Testing PostgreSQL broker with sslmode=disable..."

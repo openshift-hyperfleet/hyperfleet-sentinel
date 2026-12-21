@@ -3,7 +3,6 @@ package eventstore
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -47,13 +46,13 @@ type settings struct {
 // It drops no partitions. It must run after broker.MigrateEventStore, under the
 // event_store_migrate credential.
 func CreatePartitions(ctx context.Context, log *slog.Logger) error {
-	s, err := loadSettings()
+	s, err := loadSettings(os.Executable)
 	if err != nil {
 		return err
 	}
 	connCfg, err := pgx.ParseConfig(s.connString())
 	if err != nil {
-		return errors.New("invalid event_store connection settings")
+		return fmt.Errorf("invalid event_store connection settings: %w", err)
 	}
 
 	if _, ok := ctx.Deadline(); !ok {
@@ -81,12 +80,12 @@ func CreatePartitions(ctx context.Context, log *slog.Logger) error {
 	return nil
 }
 
-func loadSettings() (*settings, error) {
+func loadSettings(executable func() (string, error)) (*settings, error) {
 	v := viper.New()
 	v.SetConfigType("yaml")
 	if file := os.Getenv("BROKER_CONFIG_FILE"); file != "" {
 		v.SetConfigFile(file)
-	} else if exe, err := os.Executable(); err == nil {
+	} else if exe, err := executable(); err == nil {
 		v.SetConfigFile(filepath.Join(filepath.Dir(exe), "broker.yaml"))
 	}
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
