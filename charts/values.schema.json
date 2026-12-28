@@ -390,7 +390,8 @@
           "description": "Broker type",
           "enum": [
             "rabbitmq",
-            "googlepubsub"
+            "googlepubsub",
+            "postgres"
           ]
         },
         "topic": {
@@ -424,6 +425,32 @@
               "type": "integer",
               "description": "RabbitMQ consumer prefetch size in bytes",
               "minimum": 0
+            }
+          }
+        },
+        "postgres": {
+          "type": "object",
+          "description": "PostgreSQL event_store configuration",
+          "properties": {
+            "secretName": {
+              "type": "string",
+              "description": "Connection Secret with db.host, db.port, db.name, db.user, db.password and ca.crt"
+            },
+            "migrationSecretName": {
+              "type": "string",
+              "description": "Migration Secret with db.user and db.password for the db-migrate init container"
+            },
+            "sslmode": {
+              "type": "string",
+              "description": "PostgreSQL TLS mode",
+              "enum": [
+                "verify-full",
+                "disable"
+              ]
+            },
+            "devOptDown": {
+              "type": "boolean",
+              "description": "Dev-only acknowledgement of sslmode disable (ADR-0033 opt-down)"
             }
           }
         },

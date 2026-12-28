@@ -125,6 +125,11 @@ Broker implementation details (RabbitMQ URL, GCP project ID, etc.) are configure
 | `BROKER_RABBITMQ_URL` | RabbitMQ connection URL | `amqp://user:pass@localhost:5672/vhost` |
 | `BROKER_GOOGLEPUBSUB_PROJECT_ID` | GCP project ID | `my-gcp-project` |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Service account key path (optional, uses ADC if not set) | `/path/to/key.json` |
+| `BROKER_POSTGRES_HOST` | PostgreSQL host (`db.host`) | `db.example.com` |
+| `BROKER_POSTGRES_PORT` | PostgreSQL port (`db.port`) | `5432` |
+| `BROKER_POSTGRES_DATABASE` | Database name (`db.name`) | `event_store` |
+| `BROKER_POSTGRES_USER` | Role (`db.user`) | `event_store_migrate` |
+| `BROKER_POSTGRES_PASSWORD` | Password (`db.password`) | From Secret |
 | `HYPERFLEET_BROKER_TOPIC` | Topic name for publishing events | `hyperfleet-dev-clusters` |
 | `BROKER_CONFIG_FILE` | Path to broker config file | `/etc/hyperfleet/broker.yaml` |
 

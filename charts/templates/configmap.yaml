@@ -105,6 +105,15 @@ data:
         {{- if hasKey .Values.broker.googlepubsub "createTopicIfMissing" }}
         create_topic_if_missing: {{ .Values.broker.googlepubsub.createTopicIfMissing }}
         {{- end }}
+      {{- else if eq .Values.broker.type "postgres" }}
+      postgres:
+        sslmode: {{ .Values.broker.postgres.sslmode }}
+        {{- if include "sentinel.postgresCAEnabled" . }}
+        ca_cert_file: /etc/hyperfleet/db-ca/ca.crt
+        {{- end }}
+        {{- if and (eq .Values.broker.postgres.sslmode "disable") .Values.broker.postgres.devOptDown }}
+        dev_opt_down: true
+        {{- end }}
       {{- end }}
 
     {{- if .Values.subscriber }}

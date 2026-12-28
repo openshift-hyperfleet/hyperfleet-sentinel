@@ -31,11 +31,42 @@ spec:
       serviceAccountName: {{ include "sentinel.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- if eq .Values.broker.type "postgres" }}
+      initContainers:
+      - name: db-migrate
+        securityContext:
+          {{- toYaml .Values.securityContext | nindent 12 }}
+        image: "{{ include "sentinel.image" . }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        args:
+          - migrate
+          - --config=/etc/hyperfleet/config.yaml
+        env:
+          - name: BROKER_CONFIG_FILE
+            value: /etc/hyperfleet/broker.yaml
+          {{- include "sentinel.postgresEnv" (dict "root" . "credentialSecret" .Values.broker.postgres.migrationSecretName) | nindent 10 }}
+        volumeMounts:
+          - name: config
+            mountPath: /etc/hyperfleet/config.yaml
+            subPath: config.yaml
+            readOnly: true
+          - name: broker-config
+            mountPath: /etc/hyperfleet/broker.yaml
+            subPath: broker.yaml
+            readOnly: true
+          {{- if include "sentinel.postgresCAEnabled" . }}
+          - name: db-ca
+            mountPath: /etc/hyperfleet/db-ca
+            readOnly: true
+          {{- end }}
+        resources:
+          {{- toYaml .Values.resources | nindent 12 }}
+      {{- end }}
       containers:
       - name: {{ .Chart.Name }}
         securityContext:
           {{- toYaml .Values.securityContext | nindent 12 }}
-        image: "{{ ((.Values.global).imageRegistry) | default .Values.image.registry }}/{{ .Values.image.repository }}:{{ ((.Values.global).imageTag) | default .Values.image.tag }}"
+        image: "{{ include "sentinel.image" . }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
         args:
           - serve
@@ -74,6 +105,8 @@ spec:
               secretKeyRef:
                 name: {{ include "sentinel.secretName" . }}
                 key: BROKER_RABBITMQ_URL
+          {{- else if eq .Values.broker.type "postgres" }}
+          {{- include "sentinel.postgresEnv" (dict "root" . "credentialSecret" .Values.broker.postgres.secretName) | nindent 10 }}
           {{- end }}
           {{- with .Values.monitoring.tracing }}
           - name: HYPERFLEET_TRACING_ENABLED
@@ -108,6 +141,11 @@ spec:
             mountPath: /etc/hyperfleet/broker.yaml
             subPath: broker.yaml
             readOnly: true
+          {{- if include "sentinel.postgresCAEnabled" . }}
+          - name: db-ca
+            mountPath: /etc/hyperfleet/db-ca
+            readOnly: true
+          {{- end }}
           {{- if .Values.config.clients.hyperfleetApi.auth.enabled }}
           - name: hyperfleet-api-token
             mountPath: {{ .Values.config.clients.hyperfleetApi.auth.tokenPath | dir }}
@@ -125,6 +163,14 @@ spec:
         - name: broker-config
           configMap:
             name: {{ include "sentinel.fullname" . }}-broker-config
+        {{- if include "sentinel.postgresCAEnabled" . }}
+        - name: db-ca
+          secret:
+            secretName: {{ .Values.broker.postgres.secretName | quote }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+        {{- end }}
         {{- if .Values.config.clients.hyperfleetApi.auth.enabled }}
         - name: hyperfleet-api-token
           projected:

@@ -80,7 +80,76 @@ Validate required values that must not remain as placeholders.
 {{- if not (hasPrefix "/" $tokenPath) -}}
 {{- fail "config.clients.hyperfleetApi.auth.tokenPath must be an absolute path (e.g. /var/run/secrets/hyperfleet/token)" -}}
 {{- end -}}
+{{- if include "sentinel.postgresCAEnabled" . -}}
+{{- $tokenDir := dir $tokenPath -}}
+{{- $caDir := "/etc/hyperfleet/db-ca" -}}
+{{- if or (eq $tokenDir $caDir) (hasPrefix (printf "%s/" $caDir) $tokenDir) (hasPrefix (printf "%s/" (trimSuffix "/" $tokenDir)) $caDir) -}}
+{{- fail "config.clients.hyperfleetApi.auth.tokenPath must not be in, under or above /etc/hyperfleet/db-ca" -}}
 {{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if eq .Values.broker.type "postgres" -}}
+{{- if not (trim (toString .Values.broker.postgres.secretName)) -}}
+{{- fail "broker.postgres.secretName must be set when broker.type is postgres" -}}
+{{- end -}}
+{{- if not (trim (toString .Values.broker.postgres.migrationSecretName)) -}}
+{{- fail "broker.postgres.migrationSecretName must be set when broker.type is postgres" -}}
+{{- end -}}
+{{- if eq .Values.broker.postgres.secretName .Values.broker.postgres.migrationSecretName -}}
+{{- fail "broker.postgres.secretName and broker.postgres.migrationSecretName must name different Secrets" -}}
+{{- end -}}
+{{- if and (eq .Values.broker.postgres.sslmode "disable") (not .Values.broker.postgres.devOptDown) -}}
+{{- fail "broker.postgres.sslmode=disable requires broker.postgres.devOptDown=true (ADR-0033 dev opt-down, never in production)" -}}
+{{- end -}}
+{{- end -}}
+{{- end }}
+
+{{/*
+Non-empty when the PostgreSQL connection verifies the server certificate and needs the CA bundle.
+*/}}
+{{- define "sentinel.postgresCAEnabled" -}}
+{{- if and (eq .Values.broker.type "postgres") (eq .Values.broker.postgres.sslmode "verify-full") -}}
+true
+{{- end -}}
+{{- end }}
+
+{{/*
+PostgreSQL env vars: the connection settings from the connection Secret, and the
+user and password from credentialSecret.
+*/}}
+{{- define "sentinel.postgresEnv" -}}
+- name: BROKER_POSTGRES_HOST
+  valueFrom:
+    secretKeyRef:
+      name: {{ .root.Values.broker.postgres.secretName | quote }}
+      key: db.host
+- name: BROKER_POSTGRES_PORT
+  valueFrom:
+    secretKeyRef:
+      name: {{ .root.Values.broker.postgres.secretName | quote }}
+      key: db.port
+- name: BROKER_POSTGRES_DATABASE
+  valueFrom:
+    secretKeyRef:
+      name: {{ .root.Values.broker.postgres.secretName | quote }}
+      key: db.name
+- name: BROKER_POSTGRES_USER
+  valueFrom:
+    secretKeyRef:
+      name: {{ .credentialSecret | quote }}
+      key: db.user
+- name: BROKER_POSTGRES_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: {{ .credentialSecret | quote }}
+      key: db.password
+{{- end }}
+
+{{/*
+Container image reference.
+*/}}
+{{- define "sentinel.image" -}}
+{{ ((.Values.global).imageRegistry) | default .Values.image.registry }}/{{ .Values.image.repository }}:{{ ((.Values.global).imageTag) | default .Values.image.tag }}
 {{- end }}
 
 {{/*

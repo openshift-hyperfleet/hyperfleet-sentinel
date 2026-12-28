@@ -230,6 +230,7 @@ The following metrics are automatically provided by the [hyperfleet-broker](http
 | `component` | Component using the broker | `sentinel` |
 | `version` | Version of the component | `1.0.0`, `dev` |
 | `topic` | Broker topic name | `hyperfleet.clusters.reconcile` |
+| `broker_type` | Broker backend that handled the message | `rabbitmq`, `googlepubsub`, `postgres` |
 
 ### 1. `hyperfleet_broker_messages_published_total`
 
@@ -239,6 +240,7 @@ The following metrics are automatically provided by the [hyperfleet-broker](http
 
 **Labels:**
 - `topic`: Broker topic
+- `broker_type`: Broker backend
 - `component`: Component name
 - `version`: Component version
 
@@ -259,6 +261,7 @@ rate(hyperfleet_broker_messages_published_total{component="sentinel"}[5m])
 
 **Labels:**
 - `topic`: Broker topic
+- `broker_type`: Broker backend
 - `error_type`: Type of error (`conversion`, `publish`)
 - `component`: Component name
 - `version`: Component version
